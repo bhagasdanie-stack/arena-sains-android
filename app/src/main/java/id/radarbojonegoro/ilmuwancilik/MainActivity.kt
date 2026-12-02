@@ -132,7 +132,7 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript(
                     "(function(){ return window.handleAndroidBack ? window.handleAndroidBack() : 'EXIT'; })()"
                 ) { rawResult ->
-                    val action = rawResult?.replace(""", "") ?: "EXIT"
+                    val action = rawResult?.replace("\"", "") ?: "EXIT"
                     if (action == "EXIT") {
                         val now = System.currentTimeMillis()
                         if (now - lastBackPressTime < 2000L) {
