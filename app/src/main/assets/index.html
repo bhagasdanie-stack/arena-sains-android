@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1e1b4b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="manifest.json" />
+<title>Petualangan Ilmuwan Cilik: Arena Sains</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 16px);
+    --safe-bottom: env(safe-area-inset-bottom, 16px);
+    --bg-deep: #1e1b4b;
+    --bg-mid: #312e81;
+    --card-bg: rgba(255, 255, 255, 0.97);
+    --text-dark: #1e293b;
+    --text-muted: #64748b;
+    --primary: #4f46e5;
+    --primary-dark: #3730a3;
+    --accent-yellow: #facc15;
+    --accent-orange: #f97316;
+    --accent-green: #10b981;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-pink: #ec4899;
+    --radius-xl: 24px;
+    --radius-lg: 18px;
+    --radius-md: 14px;
+    --shadow-card: 0 14px 32px rgba(15, 23, 42, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  input {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: radial-gradient(circle at 20% 15%, #4338ca 0%, #1e1b4b 55%, #0f172a 100%);
+    color: #ffffff;
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+
+  .bg-stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .star-dot {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    animation: floatPulse 5s infinite ease-in-out;
+  }
+  @keyframes floatPulse {
+    0%, 100% { transform: translateY(0) scale(1); opacity: 0.25; }
+    50% { transform: translateY(-14px) scale(1.25); opacity: 0.65; }
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: calc(10px + var(--safe-top)) 14px calc(18px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 7px 12px;
+  }
+
+  .brand-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 0.92rem;
+    letter-spacing: 0.2px;
+  }
+
+  .eq-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+    width: 16px;
+  }
+  .eq-bars span {
+    display: block;
+    width: 3px;
+    height: 4px;
+    background: #38bdf8;
+    border-radius: 2px;
+    transition: height 0.15s ease;
+  }
+  .eq-bars.playing span:nth-child(1) { animation: eqAnim 0.55s infinite alternate; }
+  .eq-bars.playing span:nth-child(2) { animation: eqAnim 0.4s infinite alternate 0.15s; background: #facc15; }
+  .eq-bars.playing span:nth-child(3) { animation: eqAnim 0.65s infinite alternate 0.3s; background: #f472b6; }
+  @keyframes eqAnim {
+    from { height: 4px; }
+    to { height: 14px; }
+  }
+
+  .audio-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    border: none;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border-radius: 999px;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .icon-btn:active {
+    transform: scale(0.93);
+  }
+  .icon-btn.active {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    box-shadow: 0 2px 10px rgba(79, 70, 229, 0.45);
+  }
+  .icon-btn.muted {
+    opacity: 0.55;
+  }
+
+  .screen {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    animation: fadeSlideIn 0.25s ease;
+  }
+  .hidden {
+    display: none !important;
+  }
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--card-bg);
+    color: var(--text-dark);
+    border-radius: var(--radius-xl);
+    padding: 18px;
+    box-shadow: var(--shadow-card);
+    border: 2px solid rgba(255, 255, 255, 0.6);
+  }
+
+  .hero-box {
+    text-align: center;
+    padding: 14px 12px;
+    background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%);
+    border-radius: var(--radius-lg);
+    margin-bottom: 14px;
+    border: 1.5px solid #c7d2fe;
+  }
+  .hero-emoji {
+    font-size: 2.6rem;
+    line-height: 1.1;
+    margin-bottom: 4px;
+    display: inline-block;
+    animation: bounceSlow 2.6s infinite ease-in-out;
+  }
+  @keyframes bounceSlow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .hero-title {
+    margin: 0;
+    font-size: 1.32rem;
+    font-weight: 900;
+    color: #1e1b4b;
+    line-height: 1.2;
+  }
+  .hero-sub {
+    margin: 5px 0 0;
+    font-size: 0.84rem;
+    color: #475569;
+    font-weight: 600;
+  }
+
+  .profile-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    margin-bottom: 14px;
+  }
+  .name-input {
+    width: 100%;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f172a;
+    background: #fff;
+    outline: none;
+  }
+  .name-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+  }
+  .rank-badge {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #fef08a, #fde047);
+    color: #854d0e;
+    font-weight: 800;
+    font-size: 0.76rem;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid #facc15;
+    white-space: nowrap;
+  }
+
+  .section-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #475569;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .choice-tile {
+    border: 2px solid #e2e8f0;
+    background: #ffffff;
+    border-radius: var(--radius-md);
+    padding: 12px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 76px;
+    justify-content: center;
+  }
+  .choice-tile:active {
+    transform: scale(0.96);
+  }
+  .choice-tile.selected {
+    border-color: #4f46e5;
+    background: #eef2ff;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.18);
+  }
+  .choice-tile .tile-icon {
+    font-size: 1.5rem;
+  }
+  .choice-tile .tile-title {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+  .choice-tile .tile-desc {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  .cat-btn {
+    border: 2px solid #e2e8f0;
+    background: #fff;
+    border-radius: var(--radius-md);
+    padding: 11px 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    text-align: left;
+    min-height: 54px;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .cat-btn:active {
+    transform: scale(0.96);
+  }
+  .cat-btn.selected {
+    border-color: #0284c7;
+    background: #f0f9ff;
+    box-shadow: 0 5px 14px rgba(2, 132, 199, 0.16);
+  }
+  .cat-btn .cat-emoji {
+    font-size: 1.45rem;
+  }
+  .cat-btn .cat-name {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #0f172a;
+    display: block;
+  }
+  .cat-btn .cat-sub {
+    font-size: 0.7rem;
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  .bgm-pills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+  .bgm-pill {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 11px;
+    padding: 8px 6px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    min-height: 40px;
+  }
+  .bgm-pill.selected {
+    background: #312e81;
+    color: #fff;
+    border-color: #312e81;
+  }
+
+  .btn-primary {
+    width: 100%;
+    min-height: 56px;
+    border: none;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    color: #ffffff;
+    font-size: 1.06rem;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #15803d, 0 12px 24px rgba(22, 163, 74, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .btn-primary:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #15803d, 0 6px 12px rgba(22, 163, 74, 0.25);
+  }
+
+  .btn-secondary {
+    width: 100%;
+    min-height: 48px;
+    border: 2px solid #cbd5e1;
+    border-radius: var(--radius-md);
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-secondary:active {
+    transform: scale(0.97);
+  }
+
+  .hud-bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1.5px solid rgba(255, 255, 255, 0.15);
+    border-radius: var(--radius-lg);
+    padding: 10px 12px;
+  }
+
+  .hearts-box {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 1.25rem;
+  }
+  .heart-item {
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .heart-item.lost {
+    opacity: 0.24;
+    filter: grayscale(1);
+    transform: scale(0.82);
+  }
+
+  .hud-center {
+    text-align: center;
+  }
+  .score-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(250, 204, 21, 0.18);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    color: #fde047;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.88rem;
+  }
+  .combo-pill {
+    display: inline-block;
+    margin-left: 4px;
+    background: linear-gradient(135deg, #f97316, #ef4444);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 999px;
+    animation: popScale 0.3s ease;
+  }
+  @keyframes popScale {
+    0% { transform: scale(0.6); }
+    70% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  .timer-badge {
+    font-weight: 900;
+    font-size: 0.95rem;
+    padding: 6px 11px;
+    border-radius: 12px;
+    background: #1e293b;
+    border: 1.5px solid #38bdf8;
+    color: #38bdf8;
+    min-width: 56px;
+    text-align: center;
+  }
+  .timer-badge.danger {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+    animation: pulseDanger 0.5s infinite alternate;
+  }
+  @keyframes pulseDanger {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #facc15, #4ade80);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  .q-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .tag-chip {
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .tag-fisika { background: #dbeafe; color: #1d4ed8; }
+  .tag-biologi { background: #dcfce7; color: #15803d; }
+  .tag-kimia { background: #fae8ff; color: #86198f; }
+  .tag-type { background: #f1f5f9; color: #475569; }
+
+  .q-illustration {
+    font-size: 2.5rem;
+    text-align: center;
+    margin: 4px 0 8px;
+  }
+
+  .q-text {
+    font-size: 1.08rem;
+    font-weight: 800;
+    line-height: 1.42;
+    color: #0f172a;
+    margin: 0 0 14px;
+    text-align: center;
+  }
+
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-btn {
+    width: 100%;
+    min-height: 54px;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    border-radius: var(--radius-md);
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #1e293b;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #e2e8f0;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .option-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #e2e8f0;
+  }
+  .option-btn:disabled {
+    cursor: default;
+  }
+  .opt-letter {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-weight: 900;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .option-btn.correct {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    box-shadow: 0 3px 0 #16a34a;
+  }
+  .option-btn.correct .opt-letter {
+    background: #16a34a;
+    color: #fff;
+  }
+  .option-btn.wrong {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+    box-shadow: 0 3px 0 #dc2626;
+  }
+  .option-btn.wrong .opt-letter {
+    background: #dc2626;
+    color: #fff;
+  }
+  .option-btn.dimmed {
+    opacity: 0.32;
+    pointer-events: none;
+  }
+
+  .short-answer-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .letter-hint-boxes {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 4px;
+  }
+  .letter-slot {
+    min-width: 28px;
+    height: 34px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    border: 2px dashed #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.95rem;
+    color: #1e293b;
+  }
+  .letter-slot.revealed {
+    background: #fef9c3;
+    border-style: solid;
+    border-color: #eab308;
+    color: #854d0e;
+  }
+  .short-input {
+    width: 100%;
+    min-height: 54px;
+    border: 2.5px solid #6366f1;
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-size: 1.08rem;
+    font-weight: 800;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #0f172a;
+    background: #f8fafc;
+    outline: none;
+  }
+  .short-input:focus {
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.22);
+  }
+
+  .powerups-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1.5px dashed #e2e8f0;
+  }
+  .pu-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    min-height: 54px;
+    justify-content: center;
+  }
+  .pu-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .pu-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .pu-title {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #1e293b;
+  }
+  .pu-cost {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #d97706;
+  }
+
+  .feedback-box {
+    margin-top: 14px;
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    animation: fadeSlideIn 0.2s ease;
+  }
+  .feedback-box.is-correct {
+    background: #ecfdf5;
+    border: 2px solid #10b981;
+  }
+  .feedback-box.is-wrong {
+    background: #fef2f2;
+    border: 2px solid #ef4444;
+  }
+  .fb-header {
+    font-size: 1rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .is-correct .fb-header { color: #065f46; }
+  .is-wrong .fb-header { color: #991b1b; }
+
+  .fb-answer-pill {
+    display: inline-block;
+    background: rgba(15, 23, 42, 0.08);
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+  .fb-explain {
+    font-size: 0.86rem;
+    line-height: 1.48;
+    color: #1e293b;
+    margin: 0 0 8px;
+  }
+  .fb-source {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #475569;
+    background: rgba(255, 255, 255, 0.75);
+    padding: 6px 9px;
+    border-radius: 8px;
+    border-left: 3px solid #4f46e5;
+    margin-bottom: 12px;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(8px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: var(--radius-xl);
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    border: 3px solid #facc15;
+    animation: popScale 0.25s ease;
+  }
+
+  .sponsor-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 56px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, #ee4d2d 0%, #ff7337 100%);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 1rem;
+    font-weight: 900;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #b91c1c, 0 12px 24px rgba(238, 77, 45, 0.35);
+    margin: 12px 0;
+  }
+  .sponsor-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #b91c1c;
+  }
+
+  .ad-timer-box {
+    background: #fff7ed;
+    border: 2px dashed #fb923c;
+    border-radius: var(--radius-md);
+    padding: 12px;
+    margin: 10px 0;
+    font-weight: 800;
+    color: #9a3412;
+    font-size: 0.9rem;
+  }
+
+  .lb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  .lb-row.top-1 {
+    background: #fefce8;
+    border-color: #facc15;
+  }
+
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    overflow: hidden;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 9px;
+    height: 14px;
+    border-radius: 3px;
+    animation: confettiFall 1.3s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(90vh) rotate(540deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-stars" id="bgStars"></div>
+<div class="confetti-layer" id="confettiLayer"></div>
+
+<div class="app-shell">
+  <header class="top-bar">
+    <div class="brand-pill">
+      <div class="eq-bars" id="eqBars"><span></span><span></span><span></span></div>
+      <span>🧪 Arena Sains</span>
+    </div>
+    <div class="audio-controls">
+      <button type="button" class="icon-btn active" id="btnToggleBgm" data-action="toggle-bgm">🎵 Musik</button>
+      <button type="button" class="icon-btn active" id="btnToggleSfx" data-action="toggle-sfx">🔊 SFX</button>
+      <button type="button" class="icon-btn" data-action="test-sound" title="Tes Suara">🔔</button>
+    </div>
+  </header>
+
+  <main class="screen" id="screenHome">
+    <div class="card">
+      <div class="hero-box">
+        <div class="hero-emoji">🚀🔬🧬</div>
+        <h1 class="hero-title">Petualangan Ilmuwan Cilik</h1>
+        <p class="hero-sub">Tantangan Fisika, Biologi &amp; Kimia Usia 5–10 Tahun</p>
+      </div>
+
+      <div class="profile-strip">
+        <input type="text" id="playerNameInput" class="name-input" placeholder="Ketik Nama Ilmuwan..." maxlength="18" />
+        <div class="rank-badge" id="homeRankBadge">🌱 Penjelajah</div>
+      </div>
+
+      <div class="section-label">
+        <span>1. Pilih Tingkat Usia</span>
+        <span id="coinsDisplay">⭐ 30 Koin</span>
+      </div>
+      <div class="grid-2">
+        <button type="button" class="choice-tile selected" data-action="select-age" data-value="5-7">
+          <span class="tile-icon">🧸</span>
+          <span class="tile-title">Usia 5–7 Tahun</span>
+          <span class="tile-desc">Eksplorator Cilik</span>
+        </button>
+        <button type="button" class="choice-tile" data-action="select-age" data-value="8-10">
+          <span class="tile-icon">🔭</span>
+          <span class="tile-title">Usia 8–10 Tahun</span>
+          <span class="tile-desc">Ilmuwan Muda</span>
+        </button>
+      </div>
+
+      <div class="section-label"><span>2. Pilih Arena Sains</span></div>
+      <div class="cat-grid">
+        <button type="button" class="cat-btn selected" data-action="select-cat" data-value="ALL">
+          <span class="cat-emoji">🌈</span>
+          <div>
+            <span class="cat-name">Semua Sains</span>
+            <span class="cat-sub">Campuran Seru</span>
+          </div>
+        </button>
+        <button type="button" class="cat-btn" data-action="select-cat" data-value="Fisika">
+          <span class="cat-emoji">⚡</span>
+          <div>
+            <span class="cat-name">Fisika</span>
+            <span class="cat-sub">Gaya &amp; Energi</span>
+          </div>
+        </button>
+        <button type="button" class="cat-btn" data-action="select-cat" data-value="Biologi">
+          <span class="cat-emoji">🌿</span>
+          <div>
+            <span class="cat-name">Biologi</span>
+            <span class="cat-sub">Makhluk Hidup</span>
+          </div>
+        </button>
+        <button type="button" class="cat-btn" data-action="select-cat" data-value="Kimia">
+          <span class="cat-emoji">⚗️</span>
+          <div>
+            <span class="cat-name">Kimia</span>
+            <span class="cat-sub">Zat &amp; Reaksi</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="section-label"><span>3. Tema Musik Adrenalin</span></div>
+      <div class="bgm-pills">
+        <button type="button" class="bgm-pill selected" data-action="select-bgm" data-value="arcade">🕹️ Arcade</button>
+        <button type="button" class="bgm-pill" data-action="select-bgm" data-value="space">🛸 Angkasa</button>
+        <button type="button" class="bgm-pill" data-action="select-bgm" data-value="turbo">🔥 Turbo</button>
+      </div>
+
+      <button type="button" class="btn-primary" data-action="start-game">
+        <span>🎮 MULAI MISI SAINS!</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="section-label" style="margin-bottom:4px;">
+        <span>🏆 Papan Juara Ilmuwan</span>
+        <span id="bestScoreLabel">Rekor: 0</span>
+      </div>
+      <div class="lb-list" id="leaderboardList"></div>
+    </div>
+  </main>
+
+  <section class="screen hidden" id="screenGame">
+    <div class="hud-bar">
+      <div class="hearts-box" id="heartsBox">
+        <span class="heart-item">❤️</span>
+        <span class="heart-item">❤️</span>
+        <span class="heart-item">❤️</span>
+      </div>
+      <div class="hud-center">
+        <span class="score-pill">🏆 <span id="hudScore">0</span></span>
+        <span class="combo-pill hidden" id="hudCombo">🔥 2x</span>
+      </div>
+      <div class="timer-badge" id="hudTimer">25s</div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="card" id="questionCard">
+      <div class="q-meta">
+        <span class="tag-chip tag-fisika" id="qCatTag">⚡ Fisika</span>
+        <span class="tag-chip tag-type" id="qTypeTag">Pilihan Ganda</span>
+        <span class="tag-chip tag-type" id="qCounterTag">Soal 1/10</span>
+      </div>
+
+      <div class="q-illustration" id="qEmoji">🧲</div>
+      <h2 class="q-text" id="qText">Memuat pertanyaan sains...</h2>
+
+      <div class="options-list" id="mcArea"></div>
+
+      <div class="short-answer-box hidden" id="saArea">
+        <div class="letter-hint-boxes" id="letterHintBoxes"></div>
+        <input
+          type="text"
+          id="shortAnswerInput"
+          class="short-input"
+          placeholder="Ketik jawabanmu di sini..."
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          enterkeyhint="send"
+        />
+        <button type="button" class="btn-primary" id="btnSubmitShort" data-action="submit-short">
+          <span>✅ KIRIM JAWABAN</span>
+        </button>
+      </div>
+
+      <div class="powerups-row" id="powerupsRow">
+        <button type="button" class="pu-btn" id="pu5050" data-action="use-pu" data-value="5050">
+          <span class="pu-title">✂️ 50:50</span>
+          <span class="pu-cost">⭐ 15 Koin</span>
+        </button>
+        <button type="button" class="pu-btn" id="puHint" data-action="use-pu" data-value="hint">
+          <span class="pu-title">💡 Huruf</span>
+          <span class="pu-cost">⭐ 15 Koin</span>
+        </button>
+        <button type="button" class="pu-btn" id="puTime" data-action="use-pu" data-value="time">
+          <span class="pu-title">⏳ +10 Detik</span>
+          <span class="pu-cost">⭐ 10 Koin</span>
+        </button>
+      </div>
+
+      <div class="feedback-box hidden" id="feedbackBox">
+        <div class="fb-header" id="fbHeader">🎉 Hebat! Jawaban Benar!</div>
+        <div class="fb-answer-pill" id="fbCorrectAnswer">Jawaban: -</div>
+        <p class="fb-explain" id="fbExplainText"></p>
+        <div class="fb-source" id="fbSourceText">📚 Sumber: -</div>
+        <button type="button" class="btn-primary" id="btnNextQuestion" data-action="next-question">
+          <span>➡️ SOAL BERIKUTNYA</span>
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-secondary" data-action="quit-to-home" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);">
+      <span>🏠 Kembali ke Menu Utama</span>
+    </button>
+  </section>
+
+  <section class="screen hidden" id="screenResult">
+    <div class="card" style="text-align:center;">
+      <div class="hero-emoji" id="resEmoji">🏆🎓</div>
+      <h2 class="hero-title" id="resTitle">Misi Sains Selesai!</h2>
+      <p class="hero-sub" id="resSubtitle">Luar biasa, Ilmuwan Cilik!</p>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0;">
+        <div style="background:#eef2ff; padding:12px; border-radius:14px;">
+          <div style="font-size:0.75rem; font-weight:800; color:#4338ca;">SKOR AKHIR</div>
+          <div style="font-size:1.5rem; font-weight:900; color:#1e1b4b;" id="resScore">0</div>
+        </div>
+        <div style="background:#fef9c3; padding:12px; border-radius:14px;">
+          <div style="font-size:0.75rem; font-weight:800; color:#854d0e;">KOIN DIDAPAT</div>
+          <div style="font-size:1.5rem; font-weight:900; color:#713f12;" id="resCoins">+0</div>
+        </div>
+      </div>
+
+      <div class="rank-badge" id="resNewRank" style="display:inline-block; margin-bottom:16px; font-size:0.86rem; padding:8px 14px;">
+        🌟 Pangkat: Penjelajah Sains
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button type="button" class="btn-primary" data-action="start-game">
+          <span>🔄 MAIN LAGI SEKARANG</span>
+        </button>
+        <button type="button" class="btn-secondary" data-action="go-home">
+          <span>🏠 PILIH ARENA LAIN</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop hidden" id="modalOutOfLives">
+  <div class="modal-card">
+    <div style="font-size:2.8rem; margin-bottom:4px;">💔😱</div>
+    <h2 style="margin:0 0 6px; font-size:1.3rem; font-weight:900; color:#b91c1c;">Nyawa Kamu Habis! (0/3)</h2>
+    <p style="margin:0 0 12px; font-size:0.88rem; color:#475569; line-height:1.45; font-weight:600;">
+      Jangan menyerah! Tonton tayangan sponsor di bawah ini selama <strong>8 detik</strong> untuk mengisi ulang <strong>+2 Nyawa ❤️❤️</strong> dan melanjutkan misi!
+    </p>
+
+    <a
+      id="sponsorLinkBtn"
+      class="sponsor-btn"
+      href="https://s.shopee.co.id/2LaIs8yg8L"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-action="watch-sponsor"
+    >
+      <span>🎬 TONTON IKLAN SPONSOR (+2 NYAWA)</span>
+    </a>
+
+    <div class="ad-timer-box hidden" id="adTimerBox">
+      ⏳ Memverifikasi tayangan iklan sponsor... <span id="adCountdownText">8</span> detik lagi
+    </div>
+
+    <button type="button" class="btn-primary hidden" id="btnClaimLives" data-action="claim-lives">
+      <span>❤️❤️ KLAIM +2 NYAWA &amp; LANJUT MAIN!</span>
+    </button>
+
+    <button type="button" class="btn-secondary" data-action="give-up-run" style="margin-top:10px;">
+      <span>🏁 Akhiri Misi &amp; Lihat Skor</span>
+    </button>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  const SafeStorage = {
+    mem: {},
+    get(key, fallback) {
+      try {
+        const v = window.localStorage.getItem(key);
+        return v !== null ? JSON.parse(v) : fallback;
+      } catch (e) {
+        return Object.prototype.hasOwnProperty.call(this.mem, key) ? this.mem[key] : fallback;
+      }
+    },
+    set(key, val) {
+      this.mem[key] = val;
+      try {
+        window.localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+  };
+
+  function triggerHaptic(ms) {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.vibrate === "function") {
+        window.AndroidBridge.vibrate(ms);
+      } else if (navigator.vibrate) {
+        navigator.vibrate(ms);
+      }
+    } catch (e) {}
+  }
+
+  const SoundEngine = {
+    ctx: null,
+    masterGain: null,
+    bgmEnabled: true,
+    sfxEnabled: true,
+    theme: "arcade",
+    isPlayingBgm: false,
+    stepIndex: 0,
+    timerId: null,
+    mode: "lobby",
+    comboLevel: 0,
+
+    themes: {
+      arcade: {
+        bass: [130.81, 130.81, 164.81, 196.00, 174.61, 174.61, 196.00, 246.94],
+        lead: [523.25, 659.25, 783.99, 659.25, 698.46, 880.00, 783.99, 587.33]
+      },
+      space: {
+        bass: [110.00, 130.81, 146.83, 164.81, 110.00, 146.83, 164.81, 196.00],
+        lead: [440.00, 523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 523.25]
+      },
+      turbo: {
+        bass: [146.83, 146.83, 174.61, 220.00, 196.00, 196.00, 220.00, 261.63],
+        lead: [587.33, 698.46, 880.00, 1046.50, 880.00, 783.99, 698.46, 880.00]
+      }
+    },
+
+    unlock() {
+      try {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.42;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      } catch (e) {}
+    },
+
+    playTone(freq, duration, type, volume, delayOffset) {
+      if (!this.ctx || !this.masterGain) return;
+      try {
+        const now = this.ctx.currentTime + (delayOffset || 0);
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type || "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume || 0.15, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    },
+
+    startBgm() {
+      this.unlock();
+      if (!this.bgmEnabled) return;
+      if (this.timerId) clearInterval(this.timerId);
+      this.isPlayingBgm = true;
+      this.updateEqUI();
+
+      const bpm = this.mode === "adrenaline" ? 168 : (this.mode === "game" ? 138 : 114);
+      const intervalMs = Math.round((60 / bpm / 2) * 1000);
+
+      this.timerId = setInterval(() => {
+        if (!this.bgmEnabled || !this.isPlayingBgm) return;
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        const bank = this.themes[this.theme] || this.themes.arcade;
+        const idx = this.stepIndex % bank.bass.length;
+
+        this.playTone(bank.bass[idx], 0.16, "triangle", 0.14, 0);
+
+        if (this.stepIndex % 2 === 0 || this.mode === "adrenaline") {
+          this.playTone(bank.lead[idx], 0.14, "sine", 0.09, 0);
+        }
+
+        if (this.comboLevel >= 3 && this.stepIndex % 2 === 1) {
+          this.playTone(bank.lead[idx] * 1.5, 0.1, "square", 0.04, 0);
+        }
+
+        this.stepIndex++;
+      }, intervalMs);
+    },
+
+    stopBgm() {
+      this.isPlayingBgm = false;
+      if (this.timerId) {
+        clearInterval(this.timerId);
+        this.timerId = null;
+      }
+      this.updateEqUI();
+    },
+
+    setMode(newMode) {
+      if (this.mode !== newMode) {
+        this.mode = newMode;
+        if (this.bgmEnabled && this.isPlayingBgm) {
+          this.startBgm();
+        }
+      }
+    },
+
+    updateEqUI() {
+      const eq = document.getElementById("eqBars");
+      if (!eq) return;
+      if (this.bgmEnabled && this.isPlayingBgm) {
+        eq.classList.add("playing");
+      } else {
+        eq.classList.remove("playing");
+      }
+    },
+
+    sfxClick() {
+      this.unlock();
+      if (!this.sfxEnabled) return;
+      this.playTone(620, 0.07, "sine", 0.18, 0);
+    },
+
+    sfxCorrect(combo) {
+      this.unlock();
+      if (!this.sfxEnabled) return;
+      const boost = Math.min(combo, 6) * 35;
+      this.playTone(523.25 + boost, 0.12, "triangle", 0.25, 0);
+      this.playTone(659.25 + boost, 0.12, "triangle", 0.25, 0.09);
+      this.playTone(783.99 + boost, 0.24, "sine", 0.28, 0.18);
+    },
+
+    sfxWrong() {
+      this.unlock();
+      if (!this.sfxEnabled) return;
+      this.playTone(220, 0.18, "sawtooth", 0.22, 0);
+      this.playTone(175, 0.28, "sawtooth", 0.22, 0.14);
+    },
+
+    sfxPowerup() {
+      this.unlock();
+      if (!this.sfxEnabled) return;
+      this.playTone(440, 0.09, "sine", 0.22, 0);
+      this.playTone(660, 0.09, "sine", 0.22, 0.07);
+      this.playTone(880, 0.18, "sine", 0.24, 0.14);
+    },
+
+    sfxHeal() {
+      this.unlock();
+      if (!this.sfxEnabled) return;
+      [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+        this.playTone(f, 0.15, "triangle", 0.26, i * 0.08);
+      });
+    },
+
+    sfxTick() {
+      this.unlock();
+      if (!this.sfxEnabled) return;
+      this.playTone(960, 0.04, "square", 0.09, 0);
+    }
+  };
+
+  const QUESTIONS = [
+    {
+      age: "5-7", cat: "Fisika", type: "mc", emoji: "🍎",
+      q: "Jika kamu melempar bola ke atas, mengapa bola selalu jatuh kembali ke tanah?",
+      options: ["Karena gaya gravitasi Bumi", "Karena bola mengantuk", "Karena ditiup awan", "Karena bola berat sekali"],
+      answer: "Karena gaya gravitasi Bumi",
+      explain: "Bumi memiliki gaya tarik yang disebut gravitasi. Gravitasi menarik semua benda di dekat Bumi agar tetap menapak di tanah dan tidak melayang ke angkasa.",
+      source: "NASA Space Place — What Is Gravity?"
+    },
+    {
+      age: "5-7", cat: "Fisika", type: "mc", emoji: "🧲",
+      q: "Benda manakah di bawah ini yang dapat ditarik oleh magnet?",
+      options: ["Paku besi", "Penghapus karet", "Pensil kayu", "Gelang plastik"],
+      answer: "Paku besi",
+      explain: "Magnet memiliki gaya magnet yang kuat menarik benda logam tertentu seperti besi, baja, dan nikel, tetapi tidak menarik kayu, karet, atau plastik.",
+      source: "Kemendikdasmen RI — Buku IPAS SD"
+    },
+    {
+      age: "5-7", cat: "Fisika", type: "sa", emoji: "☀️",
+      q: "Sumber cahaya dan panas alami terbesar bagi planet Bumi adalah...",
+      answer: "MATAHARI",
+      aliases: ["MATAHARI", "SANG SURYA"],
+      explain: "Matahari adalah bintang terdekat dengan Bumi yang memancarkan cahaya dan energi panas setiap hari sehingga makhluk hidup bisa hangat dan tumbuhan bisa berfotosintesis.",
+      source: "National Geographic Kids — Sun Facts"
+    },
+    {
+      age: "5-7", cat: "Fisika", type: "mc", emoji: "🌈",
+      q: "Pelangi sering muncul di langit setelah hujan karena cahaya matahari dibiaskan oleh...",
+      options: ["Tetesan air hujan", "Asap kendaraan", "Daun pepohonan", "Debu jalanan"],
+      answer: "Tetesan air hujan",
+      explain: "Saat cahaya matahari melewati jutaan tetesan air hujan di udara, cahaya putih terurai menjadi 7 warna indah: merah, jingga, kuning, hijau, biru, nila, dan ungu.",
+      source: "Britannica Kids — Rainbow"
+    },
+    {
+      age: "5-7", cat: "Fisika", type: "sa", emoji: "🧊",
+      q: "Jika es batu dibiarkan di tempat panas, es batu akan mencair berubah menjadi...",
+      answer: "AIR",
+      aliases: ["AIR", "ZAT CAIR", "CAIR"],
+      explain: "Panas membuat es batu (benda padat) menyerap energi sehingga mencair dan berubah wujud menjadi air (benda cair).",
+      source: "Kemendikdasmen RI — Wujud Zat dan Perubahannya"
+    },
+    {
+      age: "5-7", cat: "Fisika", type: "mc", emoji: "⛵",
+      q: "Perahu layar di laut dapat bergerak melaju karena didorong oleh energi...",
+      options: ["Angin", "Listrik baterai", "Magnet", "Batu bara"],
+      answer: "Angin",
+      explain: "Angin adalah udara yang bergerak. Ketika angin menerpa layar lebar perahu, energi gerak angin mendorong perahu meluncur di atas air.",
+      source: "Smithsonian Science Education Center"
+    },
+    {
+      age: "5-7", cat: "Fisika", type: "mc", emoji: "🔦",
+      q: "Saat lampu kamar dimatikan menjadi gelap, mengapa kita tidak bisa melihat mainan di lantai?",
+      options: ["Tidak ada cahaya yang memantul ke mata", "Mainannya menghilang", "Mata kita tertidur", "Lantai berubah hitam"],
+      answer: "Tidak ada cahaya yang memantul ke mata",
+      explain: "Kita dapat melihat benda karena cahaya memantul dari benda tersebut menuju mata kita. Tanpa sumber cahaya, tidak ada pantulan cahaya yang ditangkap mata.",
+      source: "Britannica Kids — Light and Vision"
+    },
+    {
+      age: "5-7", cat: "Biologi", type: "mc", emoji: "🌱",
+      q: "Bagian tumbuhan yang berada di dalam tanah untuk menyerap air adalah...",
+      options: ["Akar", "Bunga", "Daun", "Buah"],
+      answer: "Akar",
+      explain: "Akar tumbuh masuk ke dalam tanah untuk menyerap air dan zat hara (mineral), sekaligus menahan pohon agar berdiri kokoh tidak mudah tumbang.",
+      source: "Kemendikdasmen RI — Bagian Tubuh Tumbuhan"
+    },
+    {
+      age: "5-7", cat: "Biologi", type: "sa", emoji: "🐟",
+      q: "Ikan bernapas di dalam air menggunakan organ bernama...",
+      answer: "INSANG",
+      aliases: ["INSANG"],
+      explain: "Berbeda dengan manusia yang memakai paru-paru, ikan memiliki insang di sisi kepalanya untuk menyaring oksigen yang terlarut di dalam air.",
+      source: "National Geographic Kids — Fish Anatomy"
+    },
+    {
+      age: "5-7", cat: "Biologi", type: "mc", emoji: "🦋",
+      q: "Sebelum berubah menjadi kupu-kupu cantik, ulat akan tidur membungkus diri menjadi...",
+      options: ["Kepompong", "Telur", "Berudu", "Anak ayam"],
+      answer: "Kepompong",
+      explain: "Kupu-kupu mengalami metamorfosis sempurna: mulai dari telur, menetas menjadi ulat (larva), berubah menjadi kepompong (pupa), lalu keluar sebagai kupu-kupu dewasa.",
+      source: "Britannica Kids — Butterfly Metamorphosis"
+    },
+    {
+      age: "5-7", cat: "Biologi", type: "sa", emoji: "👃",
+      q: "Alat indra pada wajah kita yang berfungsi untuk mencium harum bunga adalah...",
+      answer: "HIDUNG",
+      aliases: ["HIDUNG"],
+      explain: "Hidung adalah indra penciuman (pembau) yang menangkap partikel aroma di udara dan mengirim sinyalnya ke otak.",
+      source: "Kemendikdasmen RI — Pancaindra Manusia"
+    },
+    {
+      age: "5-7", cat: "Biologi", type: "mc", emoji: "🦁",
+      q: "Hewan pemakan daging seperti singa dan harimau disebut kelompok...",
+      options: ["Karnivora", "Herbivora", "Omnivora", "Insektivora"],
+      answer: "Karnivora",
+      explain: "Karnivora adalah hewan pemakan daging yang memiliki gigi taring tajam. Sedangkan pemakan tumbuhan disebut herbivora, dan pemakan segalanya disebut omnivora.",
+      source: "National Geographic Kids — Carnivores"
+    },
+    {
+      age: "5-7", cat: "Biologi", type: "mc", emoji: "🐸",
+      q: "Anak katak yang baru menetas dan masih berenang memakai ekor di air disebut...",
+      options: ["Berudu", "Ulat", "Jentik", "Anak ikan"],
+      answer: "Berudu",
+      explain: "Berudu (kecebong) hidup di air dan bernapas dengan insang, lalu perlahan tumbuh kaki dan paru-paru hingga menjadi katak dewasa yang bisa hidup di darat.",
+      source: "Britannica Kids — Frog Life Cycle"
+    },
+    {
+      age: "5-7", cat: "Biologi", type: "mc", emoji: "🌻",
+      q: "Agar tanaman di pot tumbuh subur dan segar, setiap hari tanaman memerlukan air dan...",
+      options: ["Cahaya matahari", "Air sirup manis", "Batu kerikil panas", "Plastik penutup"],
+      answer: "Cahaya matahari",
+      explain: "Tumbuhan memerlukan cahaya matahari, air, dan udara untuk membuat makanannya sendiri di daun melalui proses fotosintesis.",
+      source: "Smithsonian Science Education Center"
+    },
+    {
+      age: "5-7", cat: "Kimia", type: "mc", emoji: "💧",
+      q: "Jika gula pasir diaduk ke dalam segelas air hangat, apa yang terjadi pada gula?",
+      options: ["Larut menyatu dengan air", "Mengapung seperti kayu", "Berubah menjadi batu", "Meledak"],
+      answer: "Larut menyatu dengan air",
+      explain: "Gula bersifat mudah larut dalam air. Butiran gula pecah menjadi bagian sangat kecil hingga tersebar merata dan membuat air terasa manis.",
+      source: "Kemendikdasmen RI — Campuran dan Larutan"
+    },
+    {
+      age: "5-7", cat: "Kimia", type: "sa", emoji: "🫧",
+      q: "Saat air dipanaskan hingga mendidih di kompor, air berubah menjadi uap berwujud...",
+      answer: "GAS",
+      aliases: ["GAS", "UAP AIR", "UAP"],
+      explain: "Pemanasan membuat air cair menguap menjadi uap air yang berwujud gas dan terbang ke udara.",
+      source: "Britannica Kids — States of Matter"
+    },
+    {
+      age: "5-7", cat: "Kimia", type: "mc", emoji: "🍋",
+      q: "Air perasan buah lemon dan jeruk nipis memiliki rasa...",
+      options: ["Asam", "Asin", "Pahit", "Pedas"],
+      answer: "Asam",
+      explain: "Buah sitrus seperti lemon mengandung senyawa alami bernama asam sitrat yang memberikan rasa masam menyegarkan.",
+      source: "National Geographic Kids — Chemistry of Food"
+    },
+    {
+      age: "5-7", cat: "Kimia", type: "mc", emoji: "🛢️",
+      q: "Jika minyak goreng dituang ke dalam gelas berisi air, di manakah posisi minyak?",
+      options: ["Mengapung di atas air", "Tenggelam di dasar gelas", "Larut menghilang", "Berubah menjadi es"],
+      answer: "Mengapung di atas air",
+      explain: "Minyak dan air tidak dapat bercampur. Karena massa jenis minyak lebih ringan daripada air, minyak selalu mengapung di lapisan atas.",
+      source: "Smithsonian Science — Density Experiments"
+    },
+    {
+      age: "5-7", cat: "Kimia", type: "sa", emoji: "🎈",
+      q: "Udara yang kita hirup setiap detik agar tetap hidup mengandung gas...",
+      answer: "OKSIGEN",
+      aliases: ["OKSIGEN", "O2"],
+      explain: "Oksigen adalah gas penting di atmosfer Bumi yang dibutuhkan manusia dan hewan untuk bernapas serta menghasilkan energi di dalam tubuh.",
+      source: "NASA Space Place — Earth's Atmosphere"
+    },
+    {
+      age: "5-7", cat: "Kimia", type: "mc", emoji: "🧂",
+      q: "Bumbu dapur berwarna putih yang berasal dari penguapan air laut dan terasa asin adalah...",
+      options: ["Garam", "Gula", "Tepung", "Susu bubuk"],
+      answer: "Garam",
+      explain: "Air laut mengandung banyak mineral garam terlarut. Ketika air laut dijemur di bawah terik matahari, airnya menguap dan menyisakan kristal garam.",
+      source: "Kemendikdasmen RI — Perubahan Wujud Benda"
+    },
+    {
+      age: "5-7", cat: "Kimia", type: "mc", emoji: "⛓️",
+      q: "Pagar besi yang sering terkena hujan dan udara lembap lama-kelamaan akan berubah cokelat karena...",
+      options: ["Berkarat", "Mencair", "Membeku", "Menguap"],
+      answer: "Berkarat",
+      explain: "Perkaratan terjadi saat besi bereaksi secara kimia dengan oksigen dan air di udara, membentuk lapisan rapuh berwarna cokelat kemerahan.",
+      source: "Britannica Kids — Rust and Oxidation"
+    },
+    {
+      age: "8-10", cat: "Fisika", type: "mc", emoji: "⚡",
+      q: "Perubahan energi apa yang terjadi saat kipas angin listrik dinyalakan?",
+      options: ["Energi listrik menjadi energi gerak", "Energi panas menjadi energi cahaya", "Energi gerak menjadi energi kimia", "Energi bunyi menjadi energi listrik"],
+      answer: "Energi listrik menjadi energi gerak",
+      explain: "Motor di dalam kipas angin mengubah aliran energi listrik menjadi energi gerak (kinetik) yang memutar baling-baling dan menghasilkan angin.",
+      source: "Kemendikdasmen RI — Transformasi Energi Kelas 4 SD"
+    },
+    {
+      age: "8-10", cat: "Fisika", type: "sa", emoji: "🧭",
+      q: "Jarum kompas selalu menunjuk arah utara dan selatan karena pengaruh medan ... Bumi.",
+      answer: "MAGNET",
+      aliases: ["MAGNET", "MAGNETIK"],
+      explain: "Bumi bekerja seperti magnet raksasa yang memiliki kutub magnet utara dan selatan, sehingga jarum magnet pada kompas selalu sejajar mengikuti arah tersebut.",
+      source: "NASA Space Place — Earth's Magnetosphere"
+    },
+    {
+      age: "8-10", cat: "Fisika", type: "mc", emoji: "🔊",
+      q: "Gelombang bunyi TIDAK dapat merambat di ruang hampa luar angkasa karena tidak ada...",
+      options: ["Medium perantara (udara/zat)", "Cahaya bintang", "Gaya gravitasi", "Suhu panas"],
+      answer: "Medium perantara (udara/zat)",
+      explain: "Bunyi dihasilkan oleh benda yang bergetar dan membutuhkan medium seperti udara, air, atau benda padat untuk merambat. Di luar angkasa yang hampa udara, suasana sunyi senyap.",
+      source: "NASA Space Place — Sound in Space"
+    },
+    {
+      age: "8-10", cat: "Fisika", type: "mc", emoji: "🛞",
+      q: "Alur bergerigi pada ban mobil dan sol sepatu dibuat untuk memperbesar gaya...",
+      options: ["Gesek", "Gravitasi", "Pegas", "Magnet"],
+      answer: "Gesek",
+      explain: "Gaya gesek antara permukaan kasar ban dan jalan mencegah kendaraan tergelincir saat mengerem atau melaju di jalanan licin.",
+      source: "Kemendikdasmen RI — Gaya di Sekitar Kita"
+    },
+    {
+      age: "8-10", cat: "Fisika", type: "sa", emoji: "🍳",
+      q: "Benda yang dapat menghantarkan panas dengan baik seperti aluminium dan tembaga disebut...",
+      answer: "KONDUKTOR",
+      aliases: ["KONDUKTOR"],
+      explain: "Konduktor panas adalah bahan yang cepat menghantarkan kalor sehingga cocok untuk wajan masak, sedangkan pegangannya memakai isolator seperti plastik agar tidak panas di tangan.",
+      source: "Britannica Kids — Heat Conduction"
+    },
+    {
+      age: "8-10", cat: "Fisika", type: "mc", emoji: "🌍",
+      q: "Terjadinya siang dan malam di Bumi disebabkan oleh peristiwa...",
+      options: ["Rotasi Bumi pada porosnya", "Revolusi Bulan mengelilingi Bumi", "Gerhana Matahari total", "Perubahan musim"],
+      answer: "Rotasi Bumi pada porosnya",
+      explain: "Bumi berputar pada porosnya (rotasi) selama 24 jam. Bagian Bumi yang menghadap Matahari mengalami siang, sedangkan bagian yang membelakangi mengalami malam.",
+      source: "NASA Space Place — Day and Night"
+    },
+    {
+      age: "8-10", cat: "Fisika", type: "mc", emoji: "🥄",
+      q: "Sendok logam yang dimasukkan ke gelas berisi air bening tampak seperti patah karena sifat cahaya...",
+      options: ["Dibiaskan", "Dipantulkan", "Diserap", "Diuraikan"],
+      answer: "Dibiaskan",
+      explain: "Pembiasan cahaya terjadi ketika cahaya merambat melewati dua medium berbeda kerapatannya (dari udara ke air), sehingga arah rambat cahaya dibelokkan.",
+      source: "Kemendikdasmen RI — Cahaya dan Sifatnya"
+    },
+    {
+      age: "8-10", cat: "Biologi", type: "sa", emoji: "🌿",
+      q: "Proses tumbuhan hijau memasak makanannya sendiri dengan bantuan cahaya matahari disebut...",
+      answer: "FOTOSINTESIS",
+      aliases: ["FOTOSINTESIS"],
+      explain: "Dalam fotosintesis, klorofil pada daun menangkap cahaya matahari untuk mengubah air dan karbon dioksida menjadi glukosa (energi) serta melepaskan oksigen.",
+      source: "National Geographic Kids — Photosynthesis"
+    },
+    {
+      age: "8-10", cat: "Biologi", type: "mc", emoji: "🫀",
+      q: "Organ tubuh manusia yang bertugas memompa darah ke seluruh tubuh adalah...",
+      options: ["Jantung", "Paru-paru", "Lambung", "Ginjal"],
+      answer: "Jantung",
+      explain: "Jantung adalah otot kuat seukuran kepalan tangan yang berdetak sekitar 60–100 kali per menit untuk memompa darah kaya oksigen ke seluruh sel tubuh.",
+      source: "Britannica Kids — Human Heart"
+    },
+    {
+      age: "8-10", cat: "Biologi", type: "mc", emoji: "🌾",
+      q: "Dalam rantai makanan: Padi -> Tikus -> Ular -> Elang, peran tumbuhan padi adalah sebagai...",
+      options: ["Produsen", "Konsumen puncak", "Pengurai", "Predator"],
+      answer: "Produsen",
+      explain: "Tumbuhan hijau disebut produsen karena mampu menghasilkan makanannya sendiri lewat fotosintesis dan menjadi sumber energi utama bagi hewan herbivora.",
+      source: "Kemendikdasmen RI — Ekosistem dan Rantai Makanan"
+    },
+    {
+      age: "8-10", cat: "Biologi", type: "sa", emoji: "🍃",
+      q: "Zat hijau daun yang berfungsi menangkap energi cahaya matahari saat fotosintesis disebut...",
+      answer: "KLOROFIL",
+      aliases: ["KLOROFIL"],
+      explain: "Klorofil adalah pigmen hijau di dalam sel daun yang menyerap energi sinar matahari dan memberi warna hijau alami pada sebagian besar tumbuhan.",
+      source: "Smithsonian Science Education Center"
+    },
+    {
+      age: "8-10", cat: "Biologi", type: "mc", emoji: "🌵",
+      q: "Tumbuhan kaktus memiliki daun berbentuk duri tajam di gurun pasir dengan tujuan untuk...",
+      options: ["Mengurangi penguapan air", "Menarik burung pemakan buah", "Menangkap serangga terbang", "Menyerap salju"],
+      answer: "Mengurangi penguapan air",
+      explain: "Di gurun yang sangat panas dan kering, kaktus beradaptasi dengan mengecilkan daunnya menjadi duri agar air di dalam batangnya tidak cepat menguap.",
+      source: "National Geographic Kids — Desert Adaptations"
+    },
+    {
+      age: "8-10", cat: "Biologi", type: "mc", emoji: "🦴",
+      q: "Selain memberi bentuk tubuh, fungsi utama tulang tengkorak kepala adalah untuk melindungi...",
+      options: ["Otak", "Jantung", "Lambung", "Hati"],
+      answer: "Otak",
+      explain: "Tulang tengkorak tersusun sangat keras dan rapat untuk melindungi otak yang lunak dan berperan sebagai pusat kendali seluruh tubuh manusia.",
+      source: "Kemendikdasmen RI — Sistem Gerak Manusia"
+    },
+    {
+      age: "8-10", cat: "Biologi", type: "mc", emoji: "🐝",
+      q: "Hubungan antara lebah yang mendapat nektar dan bunga yang terbantu penyerbukannya disebut simbiosis...",
+      options: ["Mutualisme", "Parasitisme", "Komensalisme", "Kompetisi"],
+      answer: "Mutualisme",
+      explain: "Simbiosis mutualisme adalah hubungan timbal balik antara dua makhluk hidup yang sama-sama diuntungkan.",
+      source: "Britannica Kids — Symbiosis"
+    },
+    {
+      age: "8-10", cat: "Kimia", type: "sa", emoji: "💧",
+      q: "Rumus kimia untuk molekul air yang tersusun dari dua atom hidrogen dan satu atom oksigen adalah...",
+      answer: "H2O",
+      aliases: ["H2O"],
+      explain: "Setiap molekul air (H2O) terbentuk dari ikatan kimia antara 2 atom Hidrogen (H) dan 1 atom Oksigen (O).",
+      source: "Britannica Kids — Water Molecule"
+    },
+    {
+      age: "8-10", cat: "Kimia", type: "mc", emoji: "🌋",
+      q: "Ketika cuka dicampur dengan soda kue (baking soda), gelembung busa muncul karena terbentuk gas...",
+      options: ["Karbon dioksida", "Helium", "Ozon", "Neon"],
+      answer: "Karbon dioksida",
+      explain: "Reaksi kimia antara asam cuka dan basa soda kue menghasilkan gas karbon dioksida (CO2) yang membentuk ribuan gelembung desis seperti gunung meletus.",
+      source: "Smithsonian Science — Kitchen Chemistry"
+    },
+    {
+      age: "8-10", cat: "Kimia", type: "mc", emoji: "🌫️",
+      q: "Perubahan wujud kapur barus (kamper) dari benda padat langsung menjadi gas harum disebut...",
+      options: ["Menyublim", "Membeku", "Mengembun", "Mengendap"],
+      answer: "Menyublim",
+      explain: "Menyublim adalah perubahan wujud zat padat langsung menjadi gas tanpa melewati fase cair terlebih dahulu, seperti pada kapur barus dan es kering (dry ice).",
+      source: "Kemendikdasmen RI — Perubahan Wujud Zat"
+    },
+    {
+      age: "8-10", cat: "Kimia", type: "sa", emoji: "💎",
+      q: "Bagian terkecil penyusun suatu unsur materi dalam ilmu kimia disebut...",
+      answer: "ATOM",
+      aliases: ["ATOM"],
+      explain: "Atom adalah partikel penyusun dasar seluruh materi di alam semesta—mulai dari udara, air, batu, hingga tubuh kita sendiri.",
+      source: "NASA Space Place — What Is an Atom?"
+    },
+    {
+      age: "8-10", cat: "Kimia", type: "mc", emoji: "🥤",
+      q: "Titik-titik air yang muncul di dinding luar gelas berisi es teh berasal dari proses...",
+      options: ["Mengembun", "Mencair", "Menyublim", "Membeku"],
+      answer: "Mengembun",
+      explain: "Uap air (gas) di udara sekitar gelas menjadi dingin saat menyentuh dinding gelas es, lalu mengembun berubah menjadi titik-titik air cair.",
+      source: "Kemendikdasmen RI — Siklus Air dan Perubahan Wujud"
+    },
+    {
+      age: "8-10", cat: "Kimia", type: "mc", emoji: "🎈",
+      q: "Balon pesta yang bisa terbang melayang tinggi ke langit diisi dengan gas ringan bernama...",
+      options: ["Helium", "Karbon dioksida", "Uap air", "Asap"],
+      answer: "Helium",
+      explain: "Gas helium memiliki massa jenis jauh lebih ringan daripada udara di sekitar kita sehingga menghasilkan gaya angkat ke atas pada balon.",
+      source: "Britannica Kids — Helium"
+    },
+    {
+      age: "8-10", cat: "Kimia", type: "mc", emoji: "🧪",
+      q: "Kertas lakmus biru akan berubah warna menjadi MERAH apabila dicelupkan ke dalam larutan...",
+      options: ["Asam", "Basa", "Garam netral", "Air murni"],
+      answer: "Asam",
+      explain: "Kertas lakmus adalah indikator kimia sederhana: larutan asam mengubah lakmus biru menjadi merah, sedangkan larutan basa mengubah lakmus merah menjadi biru.",
+      source: "Britannica Kids — Acids and Bases"
+    }
+  ];
+
+  const SPONSOR_LINKS = [
+    "https://s.shopee.co.id/2LaIs8yg8L",
+    "https://s.shopee.co.id/2qWZT7D5r3",
+    "https://s.shopee.co.id/7fbpE2uVqE",
+    "https://s.shopee.co.id/1gKc552g17",
+    "https://s.shopee.co.id/5AuUFhs8Tx"
+  ];
+
+  const RANKS = [
+    { minXp: 0, label: "🌱 Penjelajah Cilik" },
+    { minXp: 300, label: "🔬 Detektif Sains" },
+    { minXp: 800, label: "🧪 Ahli Eksperimen" },
+    { minXp: 1500, label: "🚀 Kapten Antariksa" },
+    { minXp: 2500, label: "🏅 Ilmuwan Muda" },
+    { minXp: 4000, label: "👑 Profesor Sains" }
+  ];
+
+  const state = {
+    playerName: SafeStorage.get("sc_name", "Ilmuwan Cilik"),
+    coins: SafeStorage.get("sc_coins", 30),
+    totalXp: SafeStorage.get("sc_xp", 0),
+    bestScore: SafeStorage.get("sc_best", 0),
+    leaderboard: SafeStorage.get("sc_lb", [
+      { name: "Nadia (9 th)", score: 1150 },
+      { name: "Raka (7 th)", score: 890 },
+      { name: "Bima (10 th)", score: 740 }
+    ]),
+    sponsorIndex: SafeStorage.get("sc_ad_idx", 0),
+
+    selectedAge: "5-7",
+    selectedCat: "ALL",
+    selectedBgm: "arcade",
+
+    inGame: false,
+    deck: [],
+    qIndex: 0,
+    lives: 3,
+    score: 0,
+    runCoins: 0,
+    combo: 0,
+    timeLeft: 25,
+    questionTimerId: null,
+    answered: false,
+    revealedLetters: 0,
+    adTimerId: null,
+    adSecondsLeft: 8
+  };
+
+  function getRank(xp) {
+    let current = RANKS[0].label;
+    for (const r of RANKS) {
+      if (xp >= r.minXp) current = r.label;
+    }
+    return current;
+  }
+
+  function spawnConfetti() {
+    const layer = document.getElementById("confettiLayer");
+    if (!layer) return;
+    const colors = ["#facc15", "#38bdf8", "#4ade80", "#f472b6", "#fb923c"];
+    for (let i = 0; i < 24; i++) {
+      const piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      piece.style.left = Math.random() * 100 + "vw";
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (0.9 + Math.random() * 0.7) + "s";
+      layer.appendChild(piece);
+      setTimeout(() => piece.remove(), 1700);
+    }
+  }
+
+  function initStars() {
+    const container = document.getElementById("bgStars");
+    if (!container) return;
+    for (let i = 0; i < 22; i++) {
+      const dot = document.createElement("div");
+      dot.className = "star-dot";
+      const size = 2 + Math.random() * 4;
+      dot.style.width = size + "px";
+      dot.style.height = size + "px";
+      dot.style.left = Math.random() * 100 + "%";
+      dot.style.top = Math.random() * 100 + "%";
+      dot.style.animationDelay = (Math.random() * 4) + "s";
+      container.appendChild(dot);
+    }
+  }
+
+  function showScreen(screenId) {
+    ["screenHome", "screenGame", "screenResult"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("hidden", id !== screenId);
+    });
+  }
+
+  function refreshHomeUI() {
+    const nameInput = document.getElementById("playerNameInput");
+    if (nameInput && !nameInput.value) nameInput.value = state.playerName;
+    document.getElementById("coinsDisplay").textContent = "⭐ " + state.coins + " Koin";
+    document.getElementById("homeRankBadge").textContent = getRank(state.totalXp);
+    document.getElementById("bestScoreLabel").textContent = "Rekor: " + state.bestScore;
+
+    const lbContainer = document.getElementById("leaderboardList");
+    lbContainer.innerHTML = "";
+    const sorted = [...state.leaderboard].sort((a, b) => b.score - a.score).slice(0, 5);
+    sorted.forEach((entry, i) => {
+      const row = document.createElement("div");
+      row.className = "lb-row" + (i === 0 ? " top-1" : "");
+      const medal = i === 0 ? "🥇" : (i === 1 ? "🥈" : (i === 2 ? "🥉" : "#" + (i + 1)));
+      row.innerHTML = `<span>${medal} ${escapeHtml(entry.name)}</span><span>${entry.score} pts</span>`;
+      lbContainer.appendChild(row);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function startNewGame() {
+    const rawName = (document.getElementById("playerNameInput").value || "").trim();
+    if (rawName) {
+      state.playerName = rawName;
+      SafeStorage.set("sc_name", rawName);
+    }
+
+    let pool = QUESTIONS.filter(q => q.age === state.selectedAge);
+    if (state.selectedCat !== "ALL") {
+      pool = pool.filter(q => q.cat === state.selectedCat);
+    }
+    if (pool.length === 0) pool = QUESTIONS.filter(q => q.age === state.selectedAge);
+
+    state.deck = shuffleArray(pool).slice(0, 10);
+    state.qIndex = 0;
+    state.lives = 3;
+    state.score = 0;
+    state.runCoins = 0;
+    state.combo = 0;
+    state.inGame = true;
+    SoundEngine.comboLevel = 0;
+    SoundEngine.setMode("game");
+    SoundEngine.startBgm();
+
+    showScreen("screenGame");
+    renderCurrentQuestion();
+  }
+
+  function updateHud() {
+    const hearts = document.querySelectorAll("#heartsBox .heart-item");
+    hearts.forEach((h, idx) => {
+      h.classList.toggle("lost", idx >= state.lives);
+    });
+
+    document.getElementById("hudScore").textContent = state.score;
+    const comboEl = document.getElementById("hudCombo");
+    if (state.combo >= 2) {
+      comboEl.textContent = "🔥 " + state.combo + "x";
+      comboEl.classList.remove("hidden");
+    } else {
+      comboEl.classList.add("hidden");
+    }
+
+    const timerEl = document.getElementById("hudTimer");
+    timerEl.textContent = state.timeLeft + "s";
+    const isCritical = state.timeLeft <= 5 || state.lives === 1;
+    timerEl.classList.toggle("danger", state.timeLeft <= 5);
+
+    if (state.inGame) {
+      SoundEngine.setMode(isCritical ? "adrenaline" : "game");
+    }
+
+    const pct = ((state.qIndex) / state.deck.length) * 100;
+    document.getElementById("progressFill").style.width = pct + "%";
+
+    const q = state.deck[state.qIndex];
+    const disableAll = state.answered;
+    document.getElementById("pu5050").disabled = disableAll || state.coins < 15 || (q && q.type !== "mc");
+    document.getElementById("puHint").disabled = disableAll || state.coins < 15 || (q && q.type !== "sa");
+    document.getElementById("puTime").disabled = disableAll || state.coins < 10;
+  }
+
+  function startQuestionTimer() {
+    stopQuestionTimer();
+    state.timeLeft = state.selectedAge === "5-7" ? 28 : 24;
+    updateHud();
+
+    state.questionTimerId = setInterval(() => {
+      if (state.answered || !state.inGame) return;
+      state.timeLeft--;
+      if (state.timeLeft <= 5 && state.timeLeft > 0) {
+        SoundEngine.sfxTick();
+      }
+      updateHud();
+
+      if (state.timeLeft <= 0) {
+        stopQuestionTimer();
+        handleAnswerResult(false, "(Waktu Habis!)");
+      }
+    }, 1000);
+  }
+
+  function stopQuestionTimer() {
+    if (state.questionTimerId) {
+      clearInterval(state.questionTimerId);
+      state.questionTimerId = null;
+    }
+  }
+
+  function renderCurrentQuestion() {
+    const q = state.deck[state.qIndex];
+    if (!q) {
+      finishMission();
+      return;
+    }
+
+    state.answered = false;
+    state.revealedLetters = 0;
+
+    const catTag = document.getElementById("qCatTag");
+    catTag.className = "tag-chip tag-" + q.cat.toLowerCase();
+    const catIcon = q.cat === "Fisika" ? "⚡" : (q.cat === "Biologi" ? "🌿" : "⚗️");
+    catTag.textContent = catIcon + " " + q.cat;
+
+    document.getElementById("qTypeTag").textContent = q.type === "mc" ? "Pilihan Ganda" : "Isian Singkat";
+    document.getElementById("qCounterTag").textContent = `Soal ${state.qIndex + 1}/${state.deck.length}`;
+    document.getElementById("qEmoji").textContent = q.emoji;
+    document.getElementById("qText").textContent = q.q;
+
+    document.getElementById("feedbackBox").classList.add("hidden");
+    document.getElementById("powerupsRow").classList.remove("hidden");
+
+    const mcArea = document.getElementById("mcArea");
+    const saArea = document.getElementById("saArea");
+
+    if (q.type === "mc") {
+      mcArea.classList.remove("hidden");
+      saArea.classList.add("hidden");
+      mcArea.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      const shuffledOpts = shuffleArray(q.options);
+      shuffledOpts.forEach((optText, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.dataset.action = "answer-mc";
+        btn.dataset.value = optText;
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${escapeHtml(optText)}</span>`;
+        mcArea.appendChild(btn);
+      });
+    } else {
+      mcArea.classList.add("hidden");
+      saArea.classList.remove("hidden");
+      const input = document.getElementById("shortAnswerInput");
+      input.value = "";
+      input.disabled = false;
+      document.getElementById("btnSubmitShort").disabled = false;
+      renderShortAnswerBoxes(q.answer, 0);
+    }
+
+    startQuestionTimer();
+  }
+
+  function renderShortAnswerBoxes(word, revealCount) {
+    const container = document.getElementById("letterHintBoxes");
+    container.innerHTML = "";
+    const chars = word.replace(/\s+/g, "").split("");
+    chars.forEach((ch, idx) => {
+      const slot = document.createElement("div");
+      const isShown = idx < revealCount;
+      slot.className = "letter-slot" + (isShown ? " revealed" : "");
+      slot.textContent = isShown ? ch : "_";
+      container.appendChild(slot);
+    });
+  }
+
+  function normalizeText(str) {
+    return String(str || "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .trim();
+  }
+
+  function evaluateShortAnswer() {
+    if (state.answered) return;
+    const q = state.deck[state.qIndex];
+    const input = document.getElementById("shortAnswerInput");
+    const userVal = normalizeText(input.value);
+    if (!userVal) {
+      input.focus();
+      triggerHaptic(30);
+      return;
+    }
+
+    stopQuestionTimer();
+    input.disabled = true;
+    document.getElementById("btnSubmitShort").disabled = true;
+
+    const validTargets = [q.answer, ...(q.aliases || [])].map(normalizeText);
+    const isRight = validTargets.includes(userVal);
+    handleAnswerResult(isRight, input.value.trim().toUpperCase());
+  }
+
+  function evaluateMultipleChoice(selectedBtn, chosenValue) {
+    if (state.answered) return;
+    stopQuestionTimer();
+    const q = state.deck[state.qIndex];
+    const isRight = chosenValue === q.answer;
+
+    const allBtns = document.querySelectorAll("#mcArea .option-btn");
+    allBtns.forEach(btn => {
+      btn.disabled = true;
+      if (btn.dataset.value === q.answer) {
+        btn.classList.add("correct");
+      } else if (btn === selectedBtn && !isRight) {
+        btn.classList.add("wrong");
+      }
+    });
+
+    handleAnswerResult(isRight, chosenValue);
+  }
+
+  function handleAnswerResult(isRight) {
+    state.answered = true;
+    const q = state.deck[state.qIndex];
+    const fbBox = document.getElementById("feedbackBox");
+    const fbHeader = document.getElementById("fbHeader");
+    const fbAns = document.getElementById("fbCorrectAnswer");
+    const fbExplain = document.getElementById("fbExplainText");
+    const fbSource = document.getElementById("fbSourceText");
+
+    document.getElementById("powerupsRow").classList.add("hidden");
+    fbBox.classList.remove("hidden", "is-correct", "is-wrong");
+
+    if (isRight) {
+      state.combo++;
+      SoundEngine.comboLevel = state.combo;
+      const speedBonus = state.timeLeft * 5;
+      const comboBonus = state.combo * 25;
+      const gainedScore = 100 + speedBonus + comboBonus;
+      const gainedCoins = 5 + (state.combo >= 3 ? 3 : 0);
+
+      state.score += gainedScore;
+      state.coins += gainedCoins;
+      state.runCoins += gainedCoins;
+      state.totalXp += gainedScore;
+      SafeStorage.set("sc_coins", state.coins);
+      SafeStorage.set("sc_xp", state.totalXp);
+
+      SoundEngine.sfxCorrect(state.combo);
+      triggerHaptic(45);
+      if (state.combo >= 2) spawnConfetti();
+
+      fbBox.classList.add("is-correct");
+      fbHeader.textContent = `🎉 Benar! +${gainedScore} Poin & +${gainedCoins} ⭐`;
+      fbAns.textContent = `✅ Jawaban Tepat: ${q.answer}`;
+    } else {
+      state.combo = 0;
+      SoundEngine.comboLevel = 0;
+      state.lives = Math.max(0, state.lives - 1);
+
+      SoundEngine.sfxWrong();
+      triggerHaptic(140);
+
+      fbBox.classList.add("is-wrong");
+      fbHeader.textContent = `❌ Kurang Tepat! (-1 Nyawa ❤️)`;
+      fbAns.textContent = `💡 Jawaban yang Benar: ${q.answer}`;
+    }
+
+    fbExplain.textContent = q.explain;
+    fbSource.textContent = "📚 Sumber Kredibel: " + q.source;
+
+    const nextBtn = document.getElementById("btnNextQuestion");
+    if (state.lives <= 0) {
+      nextBtn.innerHTML = "<span>💔 NYAWA HABIS — PULIHKAN SEKARANG</span>";
+    } else if (state.qIndex + 1 >= state.deck.length) {
+      nextBtn.innerHTML = "<span>🏆 LIHAT HASIL MISI</span>";
+    } else {
+      nextBtn.innerHTML = "<span>➡️ SOAL BERIKUTNYA</span>";
+    }
+
+    updateHud();
+    setTimeout(() => {
+      fbBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 80);
+  }
+
+  function proceedNextStep() {
+    if (state.lives <= 0) {
+      openOutOfLivesModal();
+      return;
+    }
+    state.qIndex++;
+    if (state.qIndex >= state.deck.length) {
+      finishMission();
+    } else {
+      renderCurrentQuestion();
+    }
+  }
+
+  function usePowerUp(type) {
+    if (state.answered) return;
+    const q = state.deck[state.qIndex];
+    if (!q) return;
+
+    if (type === "5050" && q.type === "mc" && state.coins >= 15) {
+      state.coins -= 15;
+      SafeStorage.set("sc_coins", state.coins);
+      SoundEngine.sfxPowerup();
+      triggerHaptic(30);
+
+      const wrongBtns = Array.from(document.querySelectorAll("#mcArea .option-btn"))
+        .filter(b => b.dataset.value !== q.answer && !b.classList.contains("dimmed"));
+      shuffleArray(wrongBtns).slice(0, 2).forEach(b => b.classList.add("dimmed"));
+      updateHud();
+      document.getElementById("pu5050").disabled = true;
+    } else if (type === "hint" && q.type === "sa" && state.coins >= 15) {
+      state.coins -= 15;
+      SafeStorage.set("sc_coins", state.coins);
+      SoundEngine.sfxPowerup();
+      triggerHaptic(30);
+
+      state.revealedLetters = Math.min(q.answer.length - 1, state.revealedLetters + 2);
+      renderShortAnswerBoxes(q.answer, state.revealedLetters);
+      updateHud();
+    } else if (type === "time" && state.coins >= 10) {
+      state.coins -= 10;
+      SafeStorage.set("sc_coins", state.coins);
+      SoundEngine.sfxPowerup();
+      triggerHaptic(30);
+
+      state.timeLeft += 10;
+      updateHud();
+      document.getElementById("puTime").disabled = true;
+    }
+  }
+
+  function getNextSponsorUrl() {
+    const url = SPONSOR_LINKS[state.sponsorIndex % SPONSOR_LINKS.length];
+    state.sponsorIndex = (state.sponsorIndex + 1) % SPONSOR_LINKS.length;
+    SafeStorage.set("sc_ad_idx", state.sponsorIndex);
+    return url;
+  }
+
+  function openOutOfLivesModal() {
+    stopQuestionTimer();
+    const modal = document.getElementById("modalOutOfLives");
+    const linkBtn = document.getElementById("sponsorLinkBtn");
+    const timerBox = document.getElementById("adTimerBox");
+    const claimBtn = document.getElementById("btnClaimLives");
+
+    const currentSponsorUrl = getNextSponsorUrl();
+    linkBtn.href = currentSponsorUrl;
+    linkBtn.dataset.url = currentSponsorUrl;
+    linkBtn.classList.remove("hidden");
+    timerBox.classList.add("hidden");
+    claimBtn.classList.add("hidden");
+
+    modal.classList.remove("hidden");
+  }
+
+  function startSponsorVerificationCountdown(urlToOpen) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === "function") {
+      window.AndroidBridge.openExternalUrl(urlToOpen);
+    }
+
+    const timerBox = document.getElementById("adTimerBox");
+    const countText = document.getElementById("adCountdownText");
+    const claimBtn = document.getElementById("btnClaimLives");
+
+    timerBox.classList.remove("hidden");
+    claimBtn.classList.add("hidden");
+    state.adSecondsLeft = 8;
+    countText.textContent = state.adSecondsLeft;
+
+    if (state.adTimerId) clearInterval(state.adTimerId);
+    state.adTimerId = setInterval(() => {
+      state.adSecondsLeft--;
+      countText.textContent = Math.max(0, state.adSecondsLeft);
+      if (state.adSecondsLeft <= 0) {
+        clearInterval(state.adTimerId);
+        state.adTimerId = null;
+        timerBox.classList.add("hidden");
+        claimBtn.classList.remove("hidden");
+        SoundEngine.sfxPowerup();
+        triggerHaptic(60);
+      }
+    }, 1000);
+  }
+
+  function claimSponsorLives() {
+    document.getElementById("modalOutOfLives").classList.add("hidden");
+    state.lives = 2;
+    SoundEngine.sfxHeal();
+    triggerHaptic(80);
+    spawnConfetti();
+
+    state.qIndex++;
+    if (state.qIndex >= state.deck.length) {
+      finishMission();
+    } else {
+      renderCurrentQuestion();
+    }
+  }
+
+  function finishMission() {
+    stopQuestionTimer();
+    state.inGame = false;
+    SoundEngine.setMode("lobby");
+    SoundEngine.sfxHeal();
+    spawnConfetti();
+
+    if (state.score > state.bestScore) {
+      state.bestScore = state.score;
+      SafeStorage.set("sc_best", state.bestScore);
+    }
+
+    state.leaderboard.push({
+      name: `${state.playerName} (${state.selectedAge} th)`,
+      score: state.score
+    });
+    state.leaderboard = state.leaderboard.sort((a, b) => b.score - a.score).slice(0, 8);
+    SafeStorage.set("sc_lb", state.leaderboard);
+
+    document.getElementById("resScore").textContent = state.score;
+    document.getElementById("resCoins").textContent = "+" + state.runCoins + " ⭐";
+    document.getElementById("resNewRank").textContent = "🌟 Pangkat: " + getRank(state.totalXp);
+    document.getElementById("resSubtitle").textContent = `Hebat, ${state.playerName}! Terus asah otak sainsmu!`;
+
+    showScreen("screenResult");
+    refreshHomeUI();
+  }
+
+  document.addEventListener("click", (e) => {
+    SoundEngine.unlock();
+    const target = e.target.closest("[data-action]");
+    if (!target) return;
+
+    const action = target.dataset.action;
+    const val = target.dataset.value;
+
+    if (action === "toggle-bgm") {
+      SoundEngine.bgmEnabled = !SoundEngine.bgmEnabled;
+      target.classList.toggle("active", SoundEngine.bgmEnabled);
+      target.classList.toggle("muted", !SoundEngine.bgmEnabled);
+      if (SoundEngine.bgmEnabled) SoundEngine.startBgm();
+      else SoundEngine.stopBgm();
+      SoundEngine.sfxClick();
+    } else if (action === "toggle-sfx") {
+      SoundEngine.sfxEnabled = !SoundEngine.sfxEnabled;
+      target.classList.toggle("active", SoundEngine.sfxEnabled);
+      target.classList.toggle("muted", !SoundEngine.sfxEnabled);
+      if (SoundEngine.sfxEnabled) SoundEngine.sfxClick();
+    } else if (action === "test-sound") {
+      SoundEngine.sfxHeal();
+      triggerHaptic(40);
+    } else if (action === "select-age") {
+      SoundEngine.sfxClick();
+      triggerHaptic(20);
+      state.selectedAge = val;
+      document.querySelectorAll('[data-action="select-age"]').forEach(el => {
+        el.classList.toggle("selected", el.dataset.value === val);
+      });
+    } else if (action === "select-cat") {
+      SoundEngine.sfxClick();
+      triggerHaptic(20);
+      state.selectedCat = val;
+      document.querySelectorAll('[data-action="select-cat"]').forEach(el => {
+        el.classList.toggle("selected", el.dataset.value === val);
+      });
+    } else if (action === "select-bgm") {
+      SoundEngine.sfxClick();
+      triggerHaptic(20);
+      state.selectedBgm = val;
+      SoundEngine.theme = val;
+      document.querySelectorAll('[data-action="select-bgm"]').forEach(el => {
+        el.classList.toggle("selected", el.dataset.value === val);
+      });
+      if (SoundEngine.bgmEnabled) SoundEngine.startBgm();
+    } else if (action === "start-game") {
+      SoundEngine.sfxClick();
+      triggerHaptic(35);
+      startNewGame();
+    } else if (action === "answer-mc") {
+      evaluateMultipleChoice(target, val);
+    } else if (action === "submit-short") {
+      evaluateShortAnswer();
+    } else if (action === "use-pu") {
+      usePowerUp(val);
+    } else if (action === "next-question") {
+      SoundEngine.sfxClick();
+      proceedNextStep();
+    } else if (action === "watch-sponsor") {
+      const url = target.dataset.url || target.href;
+      if (window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === "function") {
+        e.preventDefault();
+      }
+      startSponsorVerificationCountdown(url);
+    } else if (action === "claim-lives") {
+      claimSponsorLives();
+    } else if (action === "give-up-run") {
+      document.getElementById("modalOutOfLives").classList.add("hidden");
+      finishMission();
+    } else if (action === "quit-to-home" || action === "go-home") {
+      SoundEngine.sfxClick();
+      stopQuestionTimer();
+      state.inGame = false;
+      SoundEngine.setMode("lobby");
+      showScreen("screenHome");
+      refreshHomeUI();
+    }
+  });
+
+  const shortInput = document.getElementById("shortAnswerInput");
+  if (shortInput) {
+    shortInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        evaluateShortAnswer();
+      }
+    });
+    shortInput.addEventListener("focus", () => {
+      setTimeout(() => {
+        shortInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 250);
+    });
+  }
+
+  ["pointerdown", "touchstart", "keydown"].forEach(evt => {
+    window.addEventListener(evt, () => {
+      SoundEngine.unlock();
+      if (SoundEngine.bgmEnabled && !SoundEngine.isPlayingBgm) {
+        SoundEngine.startBgm();
+      }
+    }, { once: true });
+  });
+
+  window.pauseGameAudio = function() {
+    SoundEngine.stopBgm();
+  };
+  window.resumeGameAudio = function() {
+    if (SoundEngine.bgmEnabled) {
+      SoundEngine.startBgm();
+    }
+  };
+  window.onExternalAdOpened = function() {
+    SoundEngine.stopBgm();
+  };
+  window.handleAndroidBack = function() {
+    const adModal = document.getElementById("modalOutOfLives");
+    if (adModal && !adModal.classList.contains("hidden")) {
+      return "HANDLED";
+    }
+    if (state.inGame) {
+      stopQuestionTimer();
+      state.inGame = false;
+      SoundEngine.setMode("lobby");
+      showScreen("screenHome");
+      refreshHomeUI();
+      return "HANDLED";
+    }
+    return "EXIT";
+  };
+
+  initStars();
+  refreshHomeUI();
+})();
+</script>
+</body>
+</html>
